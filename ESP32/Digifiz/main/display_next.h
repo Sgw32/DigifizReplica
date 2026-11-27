@@ -317,6 +317,8 @@ void compileColorScheme(void);
 
 /** @brief Push current framebuffer state to physical Digifiz display LEDs. */
 void fireDigifiz();
+/** @brief Start a WS2812 transfer immediately after display power is enabled. */
+void display_start_ws2812_signal(void);
 void refiz_uart_sender_init(void);
 void refiz_uart_sender_trigger(void);
 

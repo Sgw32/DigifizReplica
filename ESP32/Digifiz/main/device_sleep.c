@@ -32,6 +32,8 @@
 #define POWER_TIME_SECONDS_KEY "time_seconds"
 #define POWER_TIME_USECONDS_KEY "time_useconds"
 #define POWER_TIME_VALID_MS 3000
+#define POWER_PREPARE_PHASE_MS 50
+#define POWER_PREPARE_CYCLES 3
 
 
 const int ext_wakeup_pin_1 = SLEEP_PIN;
@@ -275,15 +277,64 @@ bool device_sleep_check() {
 
 static uint8_t prev_enable = 0;
 
+// #if defined(DIGIFIZ_NEXT_DISPLAY) || defined(DIGIFIZ_REFIZ_DISPLAY)
+// extern SemaphoreHandle_t displayMutex;
+
+// static void power_out_on_with_ws2812(void)
+// {
+//     gpio_set_level(POWER_OUT_PIN, 1);
+//     display_start_ws2812_signal();
+// }
+
+// static void prepare_display_power(void)
+// {
+//     bool display_locked = displayMutex != NULL &&
+//                           xSemaphoreTake(displayMutex, portMAX_DELAY) == pdTRUE;
+//     TickType_t phase_start = xTaskGetTickCount();
+//     const TickType_t phase_ticks = pdMS_TO_TICKS(POWER_PREPARE_PHASE_MS);
+
+//     for (uint8_t cycle = 0; cycle < POWER_PREPARE_CYCLES; ++cycle)
+//     {
+//         power_out_on_with_ws2812();
+//         vTaskDelayUntil(&phase_start, phase_ticks);
+//         gpio_set_level(POWER_OUT_PIN, 0);
+//         vTaskDelayUntil(&phase_start, phase_ticks);
+//     }
+
+//     power_out_on_with_ws2812();
+
+//     if (display_locked)
+//     {
+//         xSemaphoreGive(displayMutex);
+//     }
+// }
+// #else
+static void prepare_display_power(void)
+{
+    TickType_t phase_start = xTaskGetTickCount();
+    const TickType_t phase_ticks = pdMS_TO_TICKS(POWER_PREPARE_PHASE_MS);
+
+    for (uint8_t cycle = 0; cycle < POWER_PREPARE_CYCLES; ++cycle)
+    {
+        gpio_set_level(POWER_OUT_PIN, 1);
+        vTaskDelayUntil(&phase_start, phase_ticks);
+        gpio_set_level(POWER_OUT_PIN, 0);
+        vTaskDelayUntil(&phase_start, phase_ticks);
+    }
+
+    gpio_set_level(POWER_OUT_PIN, 1);
+}
+// #endif
+
 void device_power_enable(bool enable)
 {
     if (enable)
     {
-        if (prev_enable==0) 
+        if (prev_enable == 0 || gpio_get_level(POWER_OUT_PIN) == 0)
         {
             startMFAOperationPause();
             resetBrightness();
-            gpio_set_level(POWER_OUT_PIN, 1);
+            prepare_display_power();
             prev_enable = enable;
             //const uint32_t generation = ++power_enable_generation;
             // if (xTaskCreate(invalidate_power_time_task, "power_time_clear", 3072,

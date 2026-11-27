@@ -1726,4 +1726,12 @@ void fireDigifiz() {
     led_effect_step(&effect_state, 1.0f);
 }
 
+void display_start_ws2812_signal(void)
+{
+    if (led_strip != NULL)
+    {
+        fireDigifiz();
+    }
+}
+
 #endif
