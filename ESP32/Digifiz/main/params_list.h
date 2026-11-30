@@ -1035,7 +1035,15 @@ extern "C" {
         .value = 5, \
         .max = 400, \
     ) \
-    NEXT_BLOCK_COLOR_ALERT_PARAMS(PARAM)
+    NEXT_BLOCK_COLOR_ALERT_PARAMS(PARAM) \
+    PARAM( \
+        U8, \
+        additionalSignals, \
+        .p_name = "Additional signals", \
+        .p_info = "0=standard MFA indicators, 1=MFA1 yellow check engine and MFA2 red airbag (stub inputs)", \
+        .value = 0, \
+        .max = 1, \
+    )
 
 
 #endif
