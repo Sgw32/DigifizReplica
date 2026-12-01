@@ -16,12 +16,12 @@ else()
     message(FATAL_ERROR "DIGIFIZ_PARTITION_LAYOUT_MB must be either 4 or 8")
 endif()
 
+add_compile_definitions(
+    DIGIFIZ_PARTITION_LAYOUT_MB=${DIGIFIZ_PARTITION_LAYOUT_MB}
+    ${DIGIFIZ_PARTITION_LAYOUT_DEFINE})
+
 list(APPEND EXTRA_COMPONENT_DIRS ../components/nvs_wifi_connect/)
 list(APPEND EXTRA_COMPONENT_DIRS components/xparam/)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(Digifiz)
-
-idf_build_set_property(COMPILE_DEFINITIONS
-    "DIGIFIZ_PARTITION_LAYOUT_MB=${DIGIFIZ_PARTITION_LAYOUT_MB};${DIGIFIZ_PARTITION_LAYOUT_DEFINE}"
-    APPEND)

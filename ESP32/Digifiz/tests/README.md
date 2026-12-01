@@ -239,12 +239,13 @@ Color tests insert above and below the first, middle and last rows, insert
 after moving a row, check the order submitted to the device, and verify
 append/move/delete controls and the empty-table state.
 
-Both station and fallback-AP HTTP servers now reserve 16 URI slots and a 20 KiB
+Both station and fallback-AP HTTP servers now reserve 24 URI slots and a 20 KiB
 stack. ReFIZ registers ten routes (eight application routes plus two Wi-Fi
-routes), exceeding ESP-IDF's default eight-slot capacity. Next needs eight;
-both have headroom and reject incomplete server registration rather than
-silently serving a partial route set. Hardware HTTP/diagnostic behavior cannot
-be exercised by the host browser mocks.
+routes), and the 8 MB recorder adds another application route, exceeding
+ESP-IDF's default eight-slot capacity. Both display variants have headroom and
+reject incomplete server registration rather than silently serving a partial
+route set. Hardware HTTP/diagnostic behavior cannot be exercised by the host
+browser mocks.
 
 These tests use the production speed LPF helper and verify the step response,
 decay to zero, legacy saved settings, coefficient limits, live changes and

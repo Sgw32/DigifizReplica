@@ -17,6 +17,9 @@
 #include "nvs_wifi_connect.h"
 #include "protocol.h"
 #include "params.h"
+#ifdef DIGIFIZ_PARTITION_LAYOUT_8MB
+#include "oscilloscope.h"
+#endif
 #include <sys/param.h>
 #include <string.h>
 #include "display_next.h"
@@ -395,6 +398,34 @@ static const httpd_uri_t params_get = {
     .user_ctx = NULL
 };
 
+#ifdef DIGIFIZ_PARTITION_LAYOUT_8MB
+static esp_err_t oscilloscope_dump_handler(httpd_req_t *req)
+{
+    uint8_t *payload = NULL;
+    size_t payload_size = 0;
+    esp_err_t ret = oscilloscope_build_dump(&payload, &payload_size);
+    if (ret != ESP_OK) {
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR,
+                            "Failed to build oscilloscope dump");
+        return ret;
+    }
+
+    httpd_resp_set_type(req, "application/octet-stream");
+    httpd_resp_set_hdr(req, "Content-Disposition",
+                       "attachment; filename=oscilloscope_dump.bin");
+    ret = httpd_resp_send(req, (const char *)payload, payload_size);
+    free(payload);
+    return ret;
+}
+
+static const httpd_uri_t oscilloscope_dump = {
+    .uri = "/oscilloscope_dump",
+    .method = HTTP_GET,
+    .handler = oscilloscope_dump_handler,
+    .user_ctx = NULL
+};
+#endif
+
 
 static esp_err_t get_handler(httpd_req_t *req)
 {
@@ -694,6 +725,11 @@ esp_err_t digifiz_register_uri_handler(httpd_handle_t server)
     ret = httpd_register_uri_handler(server, &set_color_scheme);
     if (ret)
         goto _ret;
+#ifdef DIGIFIZ_PARTITION_LAYOUT_8MB
+    ret = httpd_register_uri_handler(server, &oscilloscope_dump);
+    if (ret)
+        goto _ret;
+#endif
 #ifdef DIGIFIZ_REFIZ_DISPLAY
     ret = httpd_register_uri_handler(server, &refiz_diagnostic_get);
     if (ret) goto _ret;

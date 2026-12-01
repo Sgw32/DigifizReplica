@@ -2,9 +2,9 @@
 
 #include <esp_http_server.h>
 
-/* Two Wi-Fi routes plus up to seven application routes (ReFIZ), with headroom.
- * Use the same limits in station and fallback-AP server startup paths. */
-#define NVS_WIFI_CONNECT_HTTP_MAX_URI_HANDLERS 16
+/* Two Wi-Fi routes plus the application, ReFIZ and 8 MB recorder routes, with
+ * headroom. Use the same limits in station and fallback-AP startup paths. */
+#define NVS_WIFI_CONNECT_HTTP_MAX_URI_HANDLERS 24
 #define NVS_WIFI_CONNECT_HTTP_STACK_SIZE 20480
 
 

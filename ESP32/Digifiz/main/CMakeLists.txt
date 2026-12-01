@@ -11,6 +11,10 @@ set(WEB_VARIANT next)
 if(REFIZ_DEFINE)
     set(WEB_VARIANT refiz)
 endif()
+set(DIGIFIZ_OPTIONAL_SRCS)
+if(DIGIFIZ_PARTITION_LAYOUT_MB EQUAL 8)
+    list(APPEND DIGIFIZ_OPTIONAL_SRCS "oscilloscope.c")
+endif()
 
 idf_component_register(
     SRCS "ble_module.c" "gear_estimator.c" "kline.c" "vehicle_data.c" "digifiz_time.c" "digifiz_wifi_connect.c" "digifiz_ws_server.c" "millis.c" "reg_inout.c" "frequency_count.c" "device_sleep.c" "emegrency.c"
@@ -27,6 +31,7 @@ idf_component_register(
     "main.c"
     "tacho.c"
     "speedometer.c"
+    ${DIGIFIZ_OPTIONAL_SRCS}
     "kline.c"
     "gear_estimator.c"
     INCLUDE_DIRS "."
@@ -47,7 +52,8 @@ idf_component_register(
 
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/setup.h)
 add_custom_command(OUTPUT ${WEB_HTML} ${WEB_GZIP}
-    COMMAND ${python} ${WEB_BUILDER} --source ${WEB_SOURCE} --output ${WEB_HTML} --variant ${WEB_VARIANT}
+    COMMAND ${python} ${WEB_BUILDER} --source ${WEB_SOURCE} --output ${WEB_HTML}
+            --variant ${WEB_VARIANT} --partition-layout-mb ${DIGIFIZ_PARTITION_LAYOUT_MB}
     DEPENDS ${WEB_SOURCE} ${WEB_BUILDER} ${CMAKE_CURRENT_SOURCE_DIR}/setup.h
     VERBATIM)
 add_custom_target(frontend_assets ALL DEPENDS ${WEB_HTML} ${WEB_GZIP})
