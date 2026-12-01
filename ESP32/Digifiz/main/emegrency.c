@@ -21,6 +21,14 @@ void initEmergencyModule()
 
 uint8_t processCHECKEngine()
 {
+#ifdef DIGIFIZ_NEXT_DISPLAY
+    if (digifiz_parameters.additionalSignals.value == 1)
+    {
+        /* In this mode the additional check-engine input drives MFA1 instead. */
+        setCheckEngine(false);
+        return 0;
+    }
+#endif
     //TODO implement
     if (digifiz_reg_in.checkEng==1)
     {

@@ -10,6 +10,7 @@
 #include "led_effects.h"
 #include "millis.h"
 #include "block_color_alert.h"
+#include "additional_signals.h"
 
 #define TAG "display_next"
 #define SCRIPT_KEY "display_next_script"
@@ -1147,6 +1148,15 @@ void setMFABlock(uint8_t block) {
   }
   else
   {
+    if (digifiz_parameters.additionalSignals.value == 1)
+    {
+      additional_indicators_t indicators = additional_signal_indicators(readAdditionalSignals());
+      display.mfa1_ind = indicators.mfa1;
+      display.mfa2_ind = indicators.mfa2;
+      digifiz_reg_out.led_mfa1 = indicators.mfa1;
+      digifiz_reg_out.led_mfa2 = indicators.mfa2;
+      return;
+    }
     if (block&0x1)
     {
       display.mfa1_ind = 1;
@@ -1404,6 +1414,8 @@ static void update_block_color_alerts(uint32_t now)
 
 static led_rgb_t render_block_color(uint16_t led, led_rgb_t base)
 {
+    if (digifiz_parameters.additionalSignals.value == 1)
+        base = additional_signal_color(led, base);
     int block = block_color_section(led);
     if (block == BLOCK_SPEED && check_engine_active &&
         digifiz_parameters.checkEngineAction.value == CHECK_ENGINE_ACTION_SPEED_BLINK) {

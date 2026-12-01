@@ -1,3 +1,27 @@
+# Additional signals (Digifiz Next only)
+
+**Additional signals** is an unsigned parameter with values **0** (default,
+existing MFA1/MFA2 bank indications) and **1** (additional fault indicators).
+With value 1, MFA1 indicates check engine in yellow and MFA2 indicates an airbag
+malfunction in red. Their colors override themes and LED effects; normal display
+brightness still applies. The legacy check-engine temperature/speed blink action
+is replaced by the MFA1 indication in this mode. Changing back to 0 restores
+the regular MFA bank indicators and check-engine action on the next update.
+
+ABS, check-engine and airbag inputs are currently independent binary stubs in
+`additional_signals.c`: 0 means healthy and 1 means malfunction. All return 0
+until actual input sources are implemented. ABS is sampled but has no assigned
+indicator. ReFIZ has no additional-signals parameter or display changes.
+
+Run the host checks for the stubs, all eight fault combinations, and LED colors:
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -I ESP32/Digifiz/main ESP32/Digifiz/tests/additional_signals_test.c \
+  ESP32/Digifiz/main/additional_signals.c -o /tmp/additional-signals-test
+/tmp/additional-signals-test
+```
+
 # Pulse capture and filtering tests
 
 Run the host waveform tests from the repository root:
