@@ -1,5 +1,6 @@
 // device_sleep.c
 #include "device_sleep.h"
+#include "display_sleep.h"
 #include "esp_sleep.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
@@ -34,11 +35,14 @@
 #define POWER_TIME_VALID_MS 3000
 #define POWER_PREPARE_PHASE_MS 50
 #define POWER_PREPARE_CYCLES 3
+#define DISPLAY_BLACK_BEFORE_POWER_OFF_MS 100
 
 
 const int ext_wakeup_pin_1 = SLEEP_PIN;
 const uint64_t ext_wakeup_pin_1_mask = 1ULL << SLEEP_PIN;
 static volatile uint32_t power_enable_generation;
+static volatile bool display_sleep_ready = false;
+static TaskHandle_t deep_sleep_task_handle = NULL;
 static uint8_t time_is_restored = 0;
 uint32_t save_millis = 0;
 int64_t backup_seconds = 0;
@@ -227,6 +231,13 @@ static void deep_sleep_task(void *args)
         bool sleepMode = gpio_get_level(SLEEP_PIN) == 1;
         if (sleepMode)
         {
+#if defined(DIGIFIZ_NEXT_DISPLAY) || defined(DIGIFIZ_REFIZ_DISPLAY)
+            if (!display_sleep_ready)
+            {
+                ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000));
+                continue;
+            }
+#endif
             //printf("Entering deep sleep\n");
             watchdog_delete();
             ESP_ERROR_CHECK(esp_sleep_enable_ext1_wakeup(ext_wakeup_pin_1_mask, ESP_EXT1_WAKEUP_ANY_LOW));
@@ -235,7 +246,7 @@ static void deep_sleep_task(void *args)
             esp_deep_sleep_start();
         }
 #endif
-        vTaskDelay(1000 / portTICK_PERIOD_MS);
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000));
     }
 }
 
@@ -256,7 +267,8 @@ esp_err_t initDeviceSleep() {
     };
     gpio_config(&pout_cfg_out);
 
-    xTaskCreate(deep_sleep_task, "deep_sleep_task", 4096, NULL, 6, NULL);
+    xTaskCreate(deep_sleep_task, "deep_sleep_task", 4096, NULL, 6,
+                &deep_sleep_task_handle);
     ESP_LOGI(LOG_TAG, "initDeviceSleep ended");
     return ESP_OK;
 }
@@ -266,13 +278,49 @@ bool device_sleep_check() {
     if (sleepMode)
     {
         resetBrightness();
+#if !defined(DIGIFIZ_NEXT_DISPLAY) && !defined(DIGIFIZ_REFIZ_DISPLAY)
         device_power_enable(false);
+#endif
     }
     else
-    {        
+    {
+        display_sleep_ready = false;
         device_power_enable(true);
+        if (deep_sleep_task_handle != NULL)
+        {
+            xTaskNotifyGive(deep_sleep_task_handle);
+        }
     }
     return sleepMode;
+}
+
+bool device_sleep_is_requested(void)
+{
+    return gpio_get_level(SLEEP_PIN) != 0;
+}
+
+void device_sleep_display_blanked(void)
+{
+#if defined(DIGIFIZ_NEXT_DISPLAY) || defined(DIGIFIZ_REFIZ_DISPLAY)
+    if (display_sleep_ready || !device_sleep_is_requested())
+    {
+        return;
+    }
+
+    vTaskDelay(pdMS_TO_TICKS(DISPLAY_BLACK_BEFORE_POWER_OFF_MS));
+    if (!device_sleep_is_requested())
+    {
+        display_sleep_ready = false;
+        return;
+    }
+
+    device_power_enable(false);
+    display_sleep_ready = true;
+    if (deep_sleep_task_handle != NULL)
+    {
+        xTaskNotifyGive(deep_sleep_task_handle);
+    }
+#endif
 }
 
 static uint8_t prev_enable = 0;

@@ -10,6 +10,7 @@
 #include "led_effects.h"
 #include "millis.h"
 #include "block_color_alert.h"
+#include "display_sleep.h"
 
 #define TAG "display_next"
 #define SCRIPT_KEY "display_next_script"
@@ -1488,6 +1489,19 @@ void compileColorScheme(void)
 // Fire up the Digifiz system
 void fireDigifiz() {
     led_num = 0;
+
+    if (device_sleep_is_requested())
+    {
+        for (uint16_t i = 0;
+             i < DIGIFIZ_DISPLAY_NEXT_LEDS + DIGIFIZ_BACKLIGHT_LEDS; ++i)
+        {
+            led_strip_set_pixel(led_strip, i, 0, 0, 0);
+        }
+        led_strip_refresh(led_strip);
+        device_sleep_display_blanked();
+        return;
+    }
+
     update_block_color_alerts(millis());
 
     uint8_t *ptr = (uint8_t*)&display;
