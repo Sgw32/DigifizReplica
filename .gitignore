@@ -4,6 +4,9 @@ unused/*
 ESP32/Digifiz/tmp/
 ESP32/Digifiz/build/
 ESP32/Digifiz/managed_components
+ESP32/Digimigr/build/
+ESP32/Digimigr/managed_components/
+ESP32/Digimigr/sdkconfig
 *.sys
 *.log
 *.lock
