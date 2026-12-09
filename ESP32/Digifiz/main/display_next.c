@@ -11,6 +11,7 @@
 #include "millis.h"
 #include "block_color_alert.h"
 #include "additional_signals.h"
+#include "startup_boot_check.h"
 
 #define TAG "display_next"
 #define SCRIPT_KEY "display_next_script"
@@ -1495,6 +1496,16 @@ void compileColorScheme(void)
             }
         }
     }
+}
+
+void startupBootCheckFrame(void)
+{
+    for (unsigned led = 0; led < DIGIFIZ_DISPLAY_NEXT_LEDS + DIGIFIZ_BACKLIGHT_LEDS; ++led) {
+        uint8_t level = startup_boot_check_next_led(led, DIGIT_NUMBER_2, DIGIT_NUMBER_5)
+            ? STARTUP_BOOT_CHECK_LED_LEVEL : 0;
+        ESP_ERROR_CHECK(led_strip_set_pixel(led_strip, led, level, level, level));
+    }
+    ESP_ERROR_CHECK(led_strip_refresh(led_strip));
 }
 
 // Fire up the Digifiz system

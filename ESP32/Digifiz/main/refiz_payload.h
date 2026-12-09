@@ -20,6 +20,29 @@ static const uint8_t refiz_default_payload[REFIZ_PAYLOAD_BYTES] = {
     [64] = 0xF8
 };
 
+static const uint16_t refiz_speed_segments[3][7] = {
+    {252, 221, 221, 221, 221, 220, 221},
+    {248, 249, 250, 218, 219, 216, 217},
+    {244, 245, 246, 214, 215, 212, 213}
+};
+
+/* Light only the normal display bits; keep upper SLCD configuration defaults.
+ * The controller uses its original segment encoding, not Next LED glyphs. */
+static inline void refiz_startup_boot_payload(uint8_t *payload)
+{
+    memcpy(payload, refiz_default_payload, REFIZ_PAYLOAD_BYTES);
+    memset(payload, 0xFF, REFIZ_NORMAL_BITS / 8u);
+    const uint8_t digits[3] = {0b01011011, 0b01110110, 0b01110110}; /* 255 */
+    for (unsigned digit = 0; digit < 3; ++digit) {
+        for (unsigned segment = 0; segment < 7; ++segment) {
+            unsigned bit = refiz_speed_segments[digit][segment] + 3u;
+            uint8_t mask = 1u << (bit % 8u);
+            if (digits[digit] & (1u << segment)) payload[bit / 8u] |= mask;
+            else payload[bit / 8u] &= (uint8_t)~mask;
+        }
+    }
+}
+
 typedef struct {
     bool initialized;
     bool enabled;

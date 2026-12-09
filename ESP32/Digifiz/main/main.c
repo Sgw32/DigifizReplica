@@ -27,6 +27,7 @@
 #include "setup.h"
 #include "params.h"
 #include "additional_signals.h"
+#include "startup_boot_check.h"
 #include "display_next.h"
 #include "tacho.h"
 #include "adc.h"
@@ -673,6 +674,20 @@ void on_cpu_1(void *pvParameters)
     initVehicleJSON();
     ble_module_init();
     //initKline();
+
+#if defined(DIGIFIZ_NEXT_DISPLAY) || defined(DIGIFIZ_REFIZ_DISPLAY)
+    if (digifiz_parameters.startupBootCheck.value) {
+        /* No normal display/ADC loops can overwrite this one-shot frame yet. */
+        xSemaphoreTake(displayMutex, portMAX_DELAY);
+        startupBootCheckFrame();
+        vTaskDelay(pdMS_TO_TICKS(STARTUP_BOOT_CHECK_MS));
+        fireDigifiz();
+#ifdef DIGIFIZ_REFIZ_DISPLAY
+        refiz_uart_sender_trigger();
+#endif
+        xSemaphoreGive(displayMutex);
+    }
+#endif
 
     xTaskCreatePinnedToCore(digifizLoop, "digifizLoop", 4096, NULL, 1, NULL, 1);
     xTaskCreatePinnedToCore(displayUpdate, "displayUpdate", 4096, NULL, 10, NULL, 1);
