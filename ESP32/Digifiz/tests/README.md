@@ -8,12 +8,28 @@ brightness still applies. The legacy check-engine temperature/speed blink action
 is replaced by the MFA1 indication in this mode. Changing back to 0 restores
 the regular MFA bank indicators and check-engine action on the next update.
 
-ABS, check-engine and airbag inputs are currently independent binary stubs in
-`additional_signals.c`: 0 means healthy and 1 means malfunction. All return 0
-until actual input sources are implemented. ABS is sampled but has no assigned
-indicator. ReFIZ has no additional-signals parameter or display changes.
+With the option enabled, IO42 is an input with a pull-up: low activates the
+yellow check-engine indicator. The shift-register `checkEng` bit is active-high
+for the red airbag indicator: a 0-to-1 transition activates it and returning to 0
+clears it. IO43 is an input with a pull-down, and IO44 is an output that mirrors
+its level. GPIO mirroring and the fault indicators update every display cycle
+(normally 32 Hz). ABS remains an inactive stub with no assigned indicator.
+ReFIZ and NCA do not configure or use these GPIOs for additional signals.
 
-Run the host checks for the stubs, all eight fault combinations, and LED colors:
+IO43/44 are also the default UART0 console pins. Enabling this mode reclaims
+them from UART and stops the physical UART console on these pins; disabling it
+drives IO44 low, releases the GPIOs and restores the default UART console mapping.
+The default disabled mode leaves the pins untouched. Boot ROM/startup UART output
+can still occur before the saved parameter is loaded and the GPIO mode is set.
+
+Run the GPIO/UART mock tests (both Next operation and ReFIZ isolation):
+
+```sh
+python ESP32/Digifiz/tests/additional_signals_gpio_test.py -v
+```
+
+Run the host checks for the inactive fallback, all eight fault combinations,
+and LED colors (using the repository's non-Next setup):
 
 ```sh
 cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined \

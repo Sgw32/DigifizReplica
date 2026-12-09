@@ -1499,6 +1499,11 @@ void compileColorScheme(void)
 
 // Fire up the Digifiz system
 void fireDigifiz() {
+    updateAdditionalSignals(digifiz_parameters.additionalSignals.value == 1);
+    if (digifiz_parameters.additionalSignals.value == 1 &&
+        !digifiz_parameters.option_testmode_on.value) {
+        setMFABlock(digifiz_parameters.mfaBlock.value ? 0 : 1);
+    }
     led_num = 0;
     update_block_color_alerts(millis());
 

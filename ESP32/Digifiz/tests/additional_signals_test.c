@@ -32,6 +32,6 @@ int main(void)
         else if (led == 16) assert(same_color(color, (led_rgb_t){255, 0, 0}));
         else assert(same_color(color, theme));
     }
-    puts("Additional signal stubs, indicator mapping and colors passed");
+    puts("Additional signal defaults, indicator mapping and colors passed");
     return 0;
 }
