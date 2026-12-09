@@ -60,11 +60,13 @@ uint8_t processOilPressure(int mRPM)
 
 #if !defined(EMERGENCY_DISABLE_SENSOR_CHECK) && !defined(AUDI_DISPLAY) && !defined(AUDI_RED_DISPLAY)
     /*
-     * Assumption, same as old code:
-     * oil18 == 1 means 1.8 bar sensor is NOT active, i.e. pressure is not enough.
+     * By default oil18 == 1 means pressure is not enough.
+     * Inversion supports sensors/wiring with the opposite polarity.
      */
+    const uint8_t oil18_input = digifiz_reg_in.oil18 ? 1 : 0;
+    const uint8_t invert_oil18_input = digifiz_parameters.option_invert_oil18_input.value ? 1 : 0;
     if (digifiz_parameters.option_enable_oil18_input.value &&
-        (mRPM > emergencyRPM) && (digifiz_reg_in.oil18 == 1))
+        (mRPM > emergencyRPM) && ((oil18_input ^ invert_oil18_input) == 1))
     {
         state |= EMERGENCY_OIL18_HIGH_RPM;
     }
