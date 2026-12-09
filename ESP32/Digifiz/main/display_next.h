@@ -269,6 +269,8 @@ typedef struct __attribute__((packed)) RefizSegmentsDisplay
 
 /** @brief Initialize display hardware and internal rendering buffers. */
 void initDisplay(); 
+/** @brief Render the standalone startup segment-test frame without changing live data. */
+void startupBootCheckFrame(void);
 /** @brief Update raw RPM bargraph payload bits. */
 void setRPM(uint32_t rpmdata);
 /** @brief Set dashboard clock digits (HH:MM). */

@@ -1,3 +1,28 @@
+# Startup boot check (Next and ReFIZ)
+
+**startup boot check** defaults to **off for Next** and **on for ReFIZ**.
+When enabled, startup shows **255** on the speedometer and lights all other
+segments, indicators and backlight LEDs for two seconds. The check runs once
+after display/power initialization and factory-reset handling, before the normal
+display/ADC tasks start. It uses a fixed visible white LED level (64/255), so
+themes, effects, dimming, gear display and reduced RPM scales cannot hide it.
+It does not sound the buzzer or change stored values or live display data.
+Normal rendering resumes after the two-second hold. NCA is unaffected.
+
+ReFIZ sends a full SLCD frame with only normal display bits changed; controller
+configuration bytes retain their default values. Host checks verify defaults,
+both Next speed digit sets, every other LED, the physical ReFIZ pattern,
+configuration preservation and the transmitted frame checksum:
+
+```sh
+for variant in DIGIFIZ_NEXT_DISPLAY DIGIFIZ_REFIZ_DISPLAY DIGIFIZ_NCA_DISPLAY; do
+  cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -D"$variant" -I ESP32/Digifiz/main -I ESP32/Digifiz/components/xparam \
+    ESP32/Digifiz/tests/startup_boot_check_test.c -o /tmp/startup-boot-check-test
+  /tmp/startup-boot-check-test
+done
+```
+
 # Additional signals (Digifiz Next only)
 
 **Additional signals** is an unsigned parameter with values **0** (default,

@@ -12,6 +12,7 @@
 #include "driver/uart.h"
 #include "esp_err.h"
 #include "refiz_payload.h"
+#include "startup_boot_check.h"
 
 #define TAG "display_refiz"
 #define SCRIPT_KEY "display_refiz_script"
@@ -192,11 +193,6 @@ static bool refiz_sync_payload_from_display(void)
         {129, 222, 223, 255, 160, 161, 128},
         {133, 130, 131, 163, 164, 165, 132}
     };
-    static const uint16_t speed_segments[3][7] = {
-        {252, 221, 221, 221, 221, 220, 221},
-        {248, 249, 250, 218, 219, 216, 217},
-        {244, 245, 246, 214, 215, 212, 213}
-    };
     static const uint16_t coolant_segments[20] = {
         143, 142, 141, 140, 139, 138, 137, 136, 135, 134,
         166, 167, 168, 169, 170, 171, 172, 173, 174, 175
@@ -239,9 +235,9 @@ static bool refiz_sync_payload_from_display(void)
     refiz_put_digit(fuel_segments[1], display.fuel_digit_2);
     refiz_payload_set_bit(176 + 3, display.fuel_low_ind ? 1 : 0);
 
-    refiz_put_digit(speed_segments[0], display.speed_digit_1);
-    refiz_put_digit(speed_segments[1], display.speed_digit_2);
-    refiz_put_digit(speed_segments[2], display.speed_digit_3);
+    refiz_put_digit(refiz_speed_segments[0], display.speed_digit_1);
+    refiz_put_digit(refiz_speed_segments[1], display.speed_digit_2);
+    refiz_put_digit(refiz_speed_segments[2], display.speed_digit_3);
 
     uint32_t coolant_value = refiz_coolant_value;
     for (uint8_t i = 0; i < 20; i++)
@@ -1641,6 +1637,21 @@ void compileColorScheme(void)
         }
     }
     speed_alert_color_active = false;
+}
+
+void startupBootCheckFrame(void)
+{
+    for (unsigned led = 0; led < DIGIFIZ_DISPLAY_NEXT_LEDS + DIGIFIZ_BACKLIGHT_LEDS; ++led) {
+        ESP_ERROR_CHECK(led_strip_set_pixel(led_strip, led,
+            STARTUP_BOOT_CHECK_LED_LEVEL, STARTUP_BOOT_CHECK_LED_LEVEL, STARTUP_BOOT_CHECK_LED_LEVEL));
+    }
+    ESP_ERROR_CHECK(led_strip_refresh(led_strip));
+    uint8_t payload[REFIZ_PAYLOAD_BYTES];
+    uint8_t frame[REFIZ_MAX_FRAME_BYTES];
+    refiz_startup_boot_payload(payload);
+    size_t size = refiz_build_payload_frame(frame, payload, true);
+    uart_write_bytes(REFIZ_UART_NUM, (const char *)frame, size);
+    ESP_ERROR_CHECK(uart_wait_tx_done(REFIZ_UART_NUM, pdMS_TO_TICKS(100)));
 }
 
 // Fire up the Digifiz system

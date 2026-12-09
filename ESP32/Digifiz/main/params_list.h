@@ -13,6 +13,7 @@ extern "C" {
 
 
 #include "setup.h"
+#include "startup_boot_check.h"
 #include "speed_filter.h"
 #include "block_color_alert_params.h"
 
@@ -1055,7 +1056,8 @@ extern "C" {
         .p_info = "0=standard MFA, 1=IO42 low: yellow check engine; checkEng high: red airbag; IO44 follows IO43", \
         .value = 0, \
         .max = 1, \
-    )
+    ) \
+    STARTUP_BOOT_CHECK_PARAMS(PARAM)
 
 
 #endif
