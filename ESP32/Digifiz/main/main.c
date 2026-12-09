@@ -26,6 +26,7 @@
 
 #include "setup.h"
 #include "params.h"
+#include "additional_signals.h"
 #include "display_next.h"
 #include "tacho.h"
 #include "adc.h"
@@ -666,6 +667,9 @@ void on_cpu_1(void *pvParameters)
     }
     device_sleep_dump();
 
+#ifdef DIGIFIZ_NEXT_DISPLAY
+    updateAdditionalSignals(digifiz_parameters.additionalSignals.value == 1);
+#endif
     initVehicleJSON();
     ble_module_init();
     //initKline();

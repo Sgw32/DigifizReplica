@@ -4,7 +4,10 @@
 #include <stdbool.h>
 #include "led_effects.h"
 
-/* Binary fault inputs: 0 = healthy, 1 = malfunction. Hardware sources TBD. */
+/* Configure/release Next GPIOs and mirror IO43 to IO44. Call every display tick. */
+void updateAdditionalSignals(bool enabled);
+
+/* Binary fault inputs: 0 = healthy, 1 = malfunction. ABS remains a stub. */
 bool getAdditionalABSMalfunction(void);
 bool getAdditionalCheckEngine(void);
 bool getAdditionalAirbagMalfunction(void);
