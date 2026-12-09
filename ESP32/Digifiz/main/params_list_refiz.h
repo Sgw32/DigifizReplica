@@ -142,6 +142,14 @@ extern "C" {
     ) \
     PARAM(  \
         U8, \
+        option_invert_oil18_input, \
+        .p_name = "Invert 1.8 bar input", \
+        .p_info = "Invert the 1.8 bar oil pressure input (1 is treated as 0 and 0 as 1)",\
+        .value = 0, \
+        .max = 1, \
+    ) \
+    PARAM(  \
+        U8, \
         option_enable_oil18_input, \
         .p_name = "Enable 1.8 bar input", \
         .p_info = "Check high oil pressure input above RPM threshold; disable to suppress its warning and buzzer",\
