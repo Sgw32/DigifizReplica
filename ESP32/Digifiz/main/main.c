@@ -240,6 +240,9 @@ void digifizLoop(void *pvParameters) {
             //setAudiOptions(0x6);
         }
         checkEmergency(rpm);
+#ifdef DIGIFIZ_NEXT_DISPLAY
+        if (digifiz_parameters.additionalSignals.value != 1)
+#endif
         setMFABlock(digifiz_parameters.mfaBlock.value ? 0 : 1); //in display h
         displayMFAClock();
         displayMFAType(uptimeDisplayEnabled ? 6 : digifiz_parameters.mfaState.value);

@@ -33,21 +33,26 @@ brightness still applies. The legacy check-engine temperature/speed blink action
 is replaced by the MFA1 indication in this mode. Changing back to 0 restores
 the regular MFA bank indicators and check-engine action on the next update.
 
-With the option enabled, IO42 is an input with a pull-up: low activates the
-yellow check-engine indicator. The shift-register `checkEng` bit is active-high
-for the red airbag indicator: a 0-to-1 transition activates it and returning to 0
-clears it. IO43 is an input with a pull-down, and IO44 is an output that mirrors
-its level. GPIO mirroring and the fault indicators update every display cycle
-(normally 32 Hz). ABS remains an inactive stub with no assigned indicator.
+With the option enabled, a cleared shift-register `glheatInd` bit activates the
+yellow check-engine indicator at MFA1. IO42 is an input with a pull-up: a high-to-low
+transition activates the red airbag indicator at MFA2, and high clears it. IO44
+is an input with a pull-down, and IO43 is an output that mirrors its level for
+the external ABS indicator (1 lights it, 0 turns it off). The `checkEng` bit is
+not used for these additional fault indicators. GPIO mirroring and the fault
+indicators update every display cycle (normally 32 Hz), directly in the indicator
+handler without calling MFA bank selection. Normal MFA bank updates are skipped
+while this mode is enabled, so they cannot overwrite the warning indicators.
 ReFIZ and NCA do not configure or use these GPIOs for additional signals.
 
 IO43/44 are also the default UART0 console pins. Enabling this mode reclaims
 them from UART and stops the physical UART console on these pins; disabling it
-drives IO44 low, releases the GPIOs and restores the default UART console mapping.
+drives IO43 low, releases the GPIOs and restores the default UART console mapping
+(TX=IO43, RX=IO44).
 The default disabled mode leaves the pins untouched. Boot ROM/startup UART output
 can still occur before the saved parameter is loaded and the GPIO mode is set.
 
-Run the GPIO/UART mock tests (both Next operation and ReFIZ isolation):
+Run the GPIO/UART mock tests (Next operation and ReFIZ/NCA isolation), including
+direct indicator updates and protection from MFA bank selection:
 
 ```sh
 python ESP32/Digifiz/tests/additional_signals_gpio_test.py -v
