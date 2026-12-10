@@ -4,10 +4,10 @@
 #include <stdbool.h>
 #include "led_effects.h"
 
-/* Configure/release Next GPIOs and mirror IO43 to IO44. Call every display tick. */
+/* Configure/release Next GPIOs and mirror IO44 to IO43 (ABS) each display tick. */
 void updateAdditionalSignals(bool enabled);
 
-/* Binary fault inputs: 0 = healthy, 1 = malfunction. ABS remains a stub. */
+/* Binary faults: glheatInd low = check engine, IO42 low = airbag, IO44 high = ABS. */
 bool getAdditionalABSMalfunction(void);
 bool getAdditionalCheckEngine(void);
 bool getAdditionalAirbagMalfunction(void);
@@ -27,7 +27,7 @@ typedef struct {
 
 static inline additional_indicators_t additional_signal_indicators(additional_signals_t signals)
 {
-    /* ABS has no indicator assignment yet. */
+    /* ABS is driven separately on IO43, outside the two MFA positions. */
     return (additional_indicators_t){signals.check_engine, signals.airbag_malfunction};
 }
 

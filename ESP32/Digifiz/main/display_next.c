@@ -1142,6 +1142,10 @@ void displayMFAType(uint8_t mfaType) {
 
 // Set the MFA block
 void setMFABlock(uint8_t block) {
+  if (digifiz_parameters.additionalSignals.value == 1)
+  {
+    return;
+  }
   if (digifiz_parameters.option_testmode_on.value)
   {  
     digifiz_reg_out.byte+=1;
@@ -1149,15 +1153,6 @@ void setMFABlock(uint8_t block) {
   }
   else
   {
-    if (digifiz_parameters.additionalSignals.value == 1)
-    {
-      additional_indicators_t indicators = additional_signal_indicators(readAdditionalSignals());
-      display.mfa1_ind = indicators.mfa1;
-      display.mfa2_ind = indicators.mfa2;
-      digifiz_reg_out.led_mfa1 = indicators.mfa1;
-      digifiz_reg_out.led_mfa2 = indicators.mfa2;
-      return;
-    }
     if (block&0x1)
     {
       display.mfa1_ind = 1;
@@ -1259,8 +1254,22 @@ void setBackWindowHeatIndicator(bool onoff)
 {
     display.glassheat_ind = filter_general_indicator(&glassheat_indicator_filter, onoff ? 1 : 0);
 }
+static void process_additional_indicators(void)
+{
+    bool additional_enabled = digifiz_parameters.additionalSignals.value == 1;
+    updateAdditionalSignals(additional_enabled);
+    if (additional_enabled && !digifiz_parameters.option_testmode_on.value) {
+        additional_indicators_t indicators = additional_signal_indicators(readAdditionalSignals());
+        display.mfa1_ind = indicators.mfa1;
+        display.mfa2_ind = indicators.mfa2;
+        digifiz_reg_out.led_mfa1 = indicators.mfa1;
+        digifiz_reg_out.led_mfa2 = indicators.mfa2;
+    }
+}
+
 void processIndicators()
 {
+    process_additional_indicators();
     uint8_t left_raw = 0;
     uint8_t right_raw = 0;
 
@@ -1510,11 +1519,6 @@ void startupBootCheckFrame(void)
 
 // Fire up the Digifiz system
 void fireDigifiz() {
-    updateAdditionalSignals(digifiz_parameters.additionalSignals.value == 1);
-    if (digifiz_parameters.additionalSignals.value == 1 &&
-        !digifiz_parameters.option_testmode_on.value) {
-        setMFABlock(digifiz_parameters.mfaBlock.value ? 0 : 1);
-    }
     led_num = 0;
     update_block_color_alerts(millis());
 
