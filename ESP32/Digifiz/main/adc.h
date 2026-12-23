@@ -37,6 +37,7 @@ typedef struct {
     int oilTempRawADCVal;
     int intakePressRawADCVal;
     int fuelPressRawADCVal;
+    int extAnalog2RawADCVal;
 } DigifizSensorData;
 
 
@@ -142,6 +143,8 @@ int getCoolantRawADCVal(void);
 int getFuelRawADCVal(void);
 int getLightRawADCVal(void);
 int getManualKl58bRawADCVal(void);
+int getExtAnalog1RawADCVal(void);
+int getExtAnalog2RawADCVal(void);
 int getAmbTempRawADCVal(void);
 int getOilTempRawADCVal(void);
 int getIntakePressRawADCVal(void);

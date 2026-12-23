@@ -29,7 +29,8 @@ float R1_Coolant = COOLANT_R_AT_NORMAL_T; //for Coolant
 float R1_Oil = OIL_R_AT_NORMAL_T; //for Coolant
 float R1_Ambient = AMBIENT_R_AT_NORMAL_T; //for Coolant
 const uint8_t lightSensorChannel = ADC_CHANNEL_4; // Light sensor on IO5
-const uint8_t manualKl58bChannel = ADC_CHANNEL_2; // Manual KL58b brightness input on IO3
+const uint8_t manualKl58bChannel = ADC_CHANNEL_2; // Manual KL58b brightness input and EXT_ANALOG1 on IO3
+static const adc_channel_t extAnalog2Channel = ADC_CHANNEL_8; // IO9
 const uint8_t coolantChannel = ADC_CHANNEL_0; // Coolant temp sensor
 const uint8_t gasolineChannel = ADC_CHANNEL_1; //Gasoline sensor
 const uint8_t oilChannel = ADC_CHANNEL_7; //Oil temp sensor
@@ -118,6 +119,7 @@ void read_adc_values() {
     ESP_ERROR_CHECK(adc_oneshot_read(adc1_handle, airChannel, &adc_raw.ambTempRawADCVal));
     ESP_ERROR_CHECK(adc_oneshot_read(adc1_handle, intakePressureChannel, &adc_raw.intakePressRawADCVal));
     ESP_ERROR_CHECK(adc_oneshot_read(adc1_handle, fuelPressureChannel, &adc_raw.fuelPressRawADCVal));
+    ESP_ERROR_CHECK(adc_oneshot_read(adc1_handle, extAnalog2Channel, &adc_raw.extAnalog2RawADCVal));
 }
 
 void log_sensor_data() {
@@ -135,6 +137,7 @@ void log_sensor_data() {
 }
 
 void read_initial_adc_values() {
+    int extAnalog2Sum = 0;
     int adc = 0;
     for (int i=0;i!=256;i++)
     {
@@ -154,6 +157,8 @@ void read_initial_adc_values() {
         adc_raw.intakePressRawADCVal+=adc;
         ESP_ERROR_CHECK(adc_oneshot_read(adc1_handle, fuelPressureChannel, &adc));
         adc_raw.fuelPressRawADCVal+=adc;
+        ESP_ERROR_CHECK(adc_oneshot_read(adc1_handle, extAnalog2Channel, &adc));
+        extAnalog2Sum += adc;
     }
     adc_raw.lightRawADCVal/=256;
     adc_raw.manualKl58bRawADCVal/=256;
@@ -163,6 +168,7 @@ void read_initial_adc_values() {
     adc_raw.ambTempRawADCVal/=256;
     adc_raw.intakePressRawADCVal/=256;
     adc_raw.fuelPressRawADCVal/=256;
+    adc_raw.extAnalog2RawADCVal = extAnalog2Sum / 256;
     if (adc_raw.coolantRawADCVal>0)
         processFirstCoolantTemperature();
     if (adc_raw.oilTempRawADCVal>0)
@@ -277,6 +283,7 @@ void initADC() {
     ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1_handle, airChannel, &config));
     ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1_handle, intakePressureChannel, &config));
     ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1_handle, fuelPressureChannel, &config));
+    ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1_handle, extAnalog2Channel, &config));
     //-------------ADC1 Calibration Init---------------//
 
     adc_calibration_init(ADC_UNIT_1, lightSensorChannel, ADC_ATTEN_DB_12,    &adc1_cali_chan0_handle);
@@ -1017,6 +1024,14 @@ int getLightRawADCVal(void) {
 
 int getManualKl58bRawADCVal(void) {
     return adc_raw.manualKl58bRawADCVal;
+}
+
+int getExtAnalog1RawADCVal(void) {
+    return getManualKl58bRawADCVal();
+}
+
+int getExtAnalog2RawADCVal(void) {
+    return adc_raw.extAnalog2RawADCVal;
 }
 
 int getAmbTempRawADCVal(void) {

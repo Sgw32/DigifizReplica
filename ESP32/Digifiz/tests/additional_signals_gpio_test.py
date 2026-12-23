@@ -30,9 +30,13 @@ class AdditionalGPIOTests(unittest.TestCase):
                 "#define DIGIFIZ_NEXT_DISPLAY\n#define CONFIG_ESP_CONSOLE_UART_DEFAULT\n")
             (root / "esp_err.h").write_text(
                 "#include <assert.h>\n#define ESP_ERROR_CHECK(call) assert((call) == 0)\n")
+            # Use the Next register layout so the LSB-first dump samples exercise bit 4.
+            registers = (PROJECT / "main/reg_inout.h").read_text()
+            start = registers.index("typedef struct DigifizIn")
+            end = registers.index("} DigifizIn;", start) + len("} DigifizIn;")
             (root / "reg_inout.h").write_text(
-                "struct inputs { unsigned short checkEng : 1, glheatInd : 1; };\n"
-                "extern struct inputs digifiz_reg_in;\n")
+                "#include <stdint.h>\n" + registers[start:end] +
+                "\nextern DigifizIn digifiz_reg_in;\n")
             # Execute the production display functions with only their hardware
             # state replaced, including the guard against MFA bank selection.
             (root / "display_indicator_functions.h").write_text(
@@ -69,7 +73,7 @@ int uart_set_pin(int, int, int, int, int);
 #include "additional_signals.h"
 #include "driver/gpio.h"
 #include "reg_inout.h"
-struct inputs digifiz_reg_in;
+DigifizIn digifiz_reg_in;
 struct { struct { unsigned value; } additionalSignals, option_testmode_on; } digifiz_parameters;
 struct { bool mfa1_ind, mfa2_ind; } display;
 struct { unsigned byte; bool led_mfa1, led_mfa2; } digifiz_reg_out;
@@ -84,8 +88,8 @@ int gpio_config(const gpio_config_t *config) {
               config->pin_bit_mask == (1ULL << 43) ? 43 : 44;
     assert(config->pin_bit_mask == (1ULL << pin));
     assert(config->mode == (pin == 43 ? GPIO_MODE_OUTPUT : GPIO_MODE_INPUT));
-    assert(config->pull_up_en == (pin == 42));
-    assert(config->pull_down_en == (pin == 44));
+    assert(config->pull_up_en == 0);
+    assert(config->pull_down_en == (pin != 43));
     assert(config->intr_type == GPIO_INTR_DISABLE);
     modes[pin] = config->mode; ++config_calls; return 0;
 }
@@ -106,10 +110,16 @@ int main(void) {
     updateAdditionalSignals(false);
     assert(config_calls == 0 && reset_calls == 0 && uart_calls == 0);
     assert(!getAdditionalCheckEngine() && !getAdditionalAirbagMalfunction());
-    levels[42] = 1;
+    levels[42] = 0;
     updateAdditionalSignals(true);
     assert(config_calls == 3 && reset_calls == 3);
+    assert(!getAdditionalAirbagMalfunction());
     digifiz_parameters.additionalSignals.value = 1;
+    digifiz_reg_in.bytes[1] = 0xff;
+    digifiz_reg_in.bytes[0] = 0xfb;  /* 11011111 */
+    assert(getAdditionalCheckEngine());
+    digifiz_reg_in.bytes[0] = 0xeb;  /* 11010111 */
+    assert(!getAdditionalCheckEngine());
     for (unsigned bits = 0; bits < 16; ++bits) {
         levels[42] = (bits & 1) != 0;
         digifiz_reg_in.glheatInd = (bits & 2) != 0;
@@ -118,10 +128,10 @@ int main(void) {
         updateAdditionalSignals(true);
         additional_signals_t signals = readAdditionalSignals();
         additional_indicators_t indicators = additional_signal_indicators(signals);
-        assert(signals.abs_malfunction == levels[44]);
-        assert(indicators.mfa1 == !digifiz_reg_in.glheatInd);
-        assert(indicators.mfa2 == !levels[42]);
-        assert(levels[43] == levels[44]);
+        assert(signals.abs_malfunction == levels[43]);
+        assert(indicators.mfa1 == digifiz_reg_in.checkEng);
+        assert(indicators.mfa2 == levels[42]);
+        assert(levels[43] == !levels[44]);
         process_additional_indicators();
         assert(display.mfa1_ind == indicators.mfa1);
         assert(display.mfa2_ind == indicators.mfa2);
@@ -132,7 +142,7 @@ int main(void) {
         assert(display.mfa1_ind == indicators.mfa1 && display.mfa2_ind == indicators.mfa2);
     }
     assert(config_calls == 3);  /* No repeated GPIO reconfiguration. */
-    levels[42] = 1;
+    levels[42] = 0;
     assert(!getAdditionalAirbagMalfunction());  /* No latched fault. */
     updateAdditionalSignals(false);
     assert(levels[43] == 0 && uart_calls == 1 && reset_calls == 6);
@@ -147,7 +157,7 @@ int main(void) {
     updateAdditionalSignals(false);
     assert(uart_calls == 1 && reset_calls == 6);
     updateAdditionalSignals(true);
-    assert(config_calls == 6 && levels[43] == levels[44]);
+    assert(config_calls == 6 && levels[43] == !levels[44]);
 }
 """)
             self.compile_and_run(root, root / "test.c")

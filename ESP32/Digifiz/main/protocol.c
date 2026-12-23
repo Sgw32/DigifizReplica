@@ -195,6 +195,8 @@ static void printADC()
   printLnFloat((float)getIntakePressRawADCVal());
   //printLnCString("getFuelPressRawADCVal:");
   printLnFloat((float)getFuelPressRawADCVal());
+  printLnFloat((float)getExtAnalog1RawADCVal());
+  printLnFloat((float)getExtAnalog2RawADCVal());
 }
 
 #ifdef DIGIFIZ_NEXT_DISPLAY

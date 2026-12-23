@@ -4,10 +4,10 @@
 #include <stdbool.h>
 #include "led_effects.h"
 
-/* Configure/release Next GPIOs and mirror IO44 to IO43 (ABS) each display tick. */
+/* Configure/release Next GPIOs and invert IO44 onto IO43 (ABS) each display tick. */
 void updateAdditionalSignals(bool enabled);
 
-/* Binary faults: glheatInd low = check engine, IO42 low = airbag, IO44 high = ABS. */
+/* Binary faults: checkEng high = check engine, IO42 high = airbag, IO43 high = ABS. */
 bool getAdditionalABSMalfunction(void);
 bool getAdditionalCheckEngine(void);
 bool getAdditionalAirbagMalfunction(void);

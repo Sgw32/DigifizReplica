@@ -33,12 +33,11 @@ brightness still applies. The legacy check-engine temperature/speed blink action
 is replaced by the MFA1 indication in this mode. Changing back to 0 restores
 the regular MFA bank indicators and check-engine action on the next update.
 
-With the option enabled, a cleared shift-register `glheatInd` bit activates the
-yellow check-engine indicator at MFA1. IO42 is an input with a pull-up: a high-to-low
-transition activates the red airbag indicator at MFA2, and high clears it. IO44
-is an input with a pull-down, and IO43 is an output that mirrors its level for
-the external ABS indicator (1 lights it, 0 turns it off). The `checkEng` bit is
-not used for these additional fault indicators. GPIO mirroring and the fault
+With the option enabled, a high `checkEng` bit (bit 4, fifth digit of the
+LSB-first register dump) activates the yellow check-engine indicator at MFA1.
+IO42 has a pull-down and activates the red airbag indicator at MFA2 when high.
+IO44 has a pull-down. IO43 drives the inverse of IO44 for the external ABS
+indicator, and the ABS getter reports the output level. The output and fault
 indicators update every display cycle (normally 32 Hz), directly in the indicator
 handler without calling MFA bank selection. Normal MFA bank updates are skipped
 while this mode is enabled, so they cannot overwrite the warning indicators.
