@@ -1053,7 +1053,7 @@ extern "C" {
         U8, \
         additionalSignals, \
         .p_name = "Additional signals", \
-        .p_info = "0=standard MFA, 1=glheatInd low: check engine; IO42 low: airbag; IO44 high drives IO43 ABS", \
+        .p_info = "0=standard MFA, 1=checkEng high: check engine; IO42 high: airbag; IO43 ABS = inverted IO44", \
         .value = 0, \
         .max = 1, \
     ) \
